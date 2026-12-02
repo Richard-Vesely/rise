@@ -194,6 +194,20 @@ try {
   r = await ev(() => { let tiles = 0, glowOnly = true; for (const c of window.game.voxChunks.values()) { const a = c.mesh?.geometry.getAttribute('aTile'); if (a) tiles++; if (c.mesh && Array.isArray(c.mesh.material)) glowOnly = false; } return { tiles, glowOnly }; });
   check('underground: one material on a texture array (layer per block type)', r.tiles > 0 && r.glowOnly, JSON.stringify(r));
 
+  // Chat → výběr kliknutím → zasypání, včetně ochrany před opětovným kopáním držením.
+  r = await ev(() => {
+    const g = window.game, x = -8, z = 27, top = g.topY(x, z);
+    const c = document.getElementById('chatInput');
+    c.value = 'zapln diru';
+    c.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+    T.aim(x + 0.5, top - 0.1, z + 0.5); T.step(2);
+    const selected = g.target?.kind;
+    g.input.lmb = true; T.step(20);
+    g.input.lmb = false; T.step(2);
+    return { selected, filled: !g.columnDug(x, z), toast: T.text('toast') };
+  });
+  check('chat zapln diru fills the selected hole; holding the click does not dig again', r.filled && r.toast.includes('zaplněná'), JSON.stringify(r));
+
   // ------------------------------------------------------------ torches (like Minecraft): floor, wall, never the ceiling, pop off, instant break, light
   r = await ev(() => {
     const g = window.game, K = (x, y, z) => `${x},${y},${z}`, bx = 16, bz = 27;
@@ -371,8 +385,11 @@ try {
     g.addXp(20);
     await new Promise((ok) => setTimeout(ok, 800));
     const cards = [...document.querySelectorAll('#spellWin [data-pick]')].map((b) => b.dataset.pick);
-    document.querySelector('#spellWin [data-pick=\"bolt\"]')?.click();
-    const learned = [...g.magic.learned], sel = g.magic.sel;
+    const pick = cards[0]; // nabídka je náhodná: vezmi první kartu
+    document.querySelector(`#spellWin [data-pick="${pick}"]`)?.click();
+    const learned = [...g.magic.learned], sel = g.magic.sel, closed = !document.getElementById('spellWin');
+    if (!g.magic.learned.includes('bolt')) g.magic.learned.push('bolt'); // na zbytek testu je potřeba Magická střela
+    g.magic.sel = 'bolt';
     const p = g.player.pos;
     g.spawnMob('boar', p.x, p.z - 7);
     const m = g.mobs.find((x) => x.type === 'boar'), hp0 = m.hp, mana0 = g.magic.mana;
@@ -384,9 +401,9 @@ try {
     g.player.hp = 100;
     for (let k = 0; k < 4 && !m.dead; k++) { g.magic.cd = {}; g.magic.mana = 100; T.aim(m.pos.x, m.pos.y + m.def.cy, m.pos.z); g.input.rmb = true; T.step(1, 0.016); g.input.rmb = false; for (let i = 0; i < 40; i++) T.step(1, 0.016); }
     T.step(2);
-    return { cards, learned, sel, hp0, hp1, mana0, mana1, dead: m.dead, xpGain: g.magic.xp - xpBefore, levelUp: g.magic.xp - xp0, bar: document.querySelector('#xpBars .spell')?.textContent };
+    return { cards, pick, closed, learned, sel, hp0, hp1, mana0, mana1, dead: m.dead, xpGain: g.magic.xp - xpBefore, levelUp: g.magic.xp - xp0, bar: document.querySelector('#xpBars .spell')?.textContent };
   });
-  check('magic: a new level offers 3 spells, picking one learns it', r.cards.length === 3 && r.cards.includes('bolt') && r.learned.includes('bolt') && r.sel === 'bolt', JSON.stringify(r));
+  check('magic: a new level offers 3 spells, picking one learns it', r.cards.length === 3 && r.learned.includes(r.pick) && r.sel === r.pick && r.closed, JSON.stringify(r));
   check('magic: the wand casts the magic bolt: the boar takes 6, the mana goes down (8, it refills while the bolt flies)', r.hp0 - r.hp1 === 6 && r.mana0 - r.mana1 >= 4 && /Magická střela/.test(r.bar || ''), JSON.stringify(r));
   check('magic: a boar knocked out by spells gives XP', r.dead && r.xpGain === 4, JSON.stringify(r));
   r = await ev(async () => { // obchod za zlato: /sell v chatu prodá zlato, /shop otevře obchod, koupě stojí zlaťáky; vychytávky fungují
@@ -441,11 +458,14 @@ try {
     g.input.rmb = true; T.step(1, 0.016); g.input.rmb = false; T.step(1, 0.016);
     const nearSpawn = T.count('nuke_item');
     T.tpg(-300, 300); T.step(10);
-    const gx = -300, gz = 330, gy = g.groundHeight(gx, gz);
+    const gx = -300, gz = 365, gy = g.groundHeight(gx, gz); // 65 m daleko: kráter i výbuch (30 m) hráče nezasáhnou
+    g.player.flyT = 1e6; T.tp(-300, 300, gy + 45); // vysoko ve vzduchu: paprsek míření nezavadí o zem cestou
     T.aim(gx, gy, gz); g.player.hp = 100;
+    const tp = g.pickTarget(90)?.point, me = [g.player.pos.x, g.player.pos.y, g.player.pos.z].map(Math.round);
     g.input.rmb = true; T.step(1, 0.016); g.input.rmb = false;
     for (let i = 0; i < 80; i++) T.step(1, 0.05);
-    return { nearSpawn, used: T.count('nuke_item') === 0, crater: g.groundHeight(gx, gz) < gy - 4, alive: g.player.alive };
+    g.player.flyT = 0;
+    return { nearSpawn, tp: tp?.map(Math.round), me, used: T.count('nuke_item') === 0, crater: g.groundHeight(gx, gz) < gy - 4, alive: g.player.alive };
   });
   check('shop nuke: not near the spawn; elsewhere it falls and leaves a deep crater', r.nearSpawn === 1 && r.used && r.crater && r.alive, JSON.stringify(r));
   r = await ev(async () => { // přehrávač filmové hudby: vložený disk hraje (slyšet poblíž), vysunutý disk se vrátí do batohu
@@ -512,11 +532,11 @@ try {
   });
   check('combat: full-charge sword hit, cooldown meter, invulnerability, sword wears by 1', r.hp0 - r.hp1 === 6 && r.charge < 0.3 && r.meter && r.hp2 === r.hp1 && r.w === 1, JSON.stringify(r));
   r = await ev(async () => { // Arcidábel: 17 000 životů, ukazatel zdraví, platí na něj jen meč (hůl ani axe ne)
-    const g = window.game; g.mobs.length = 0;
-    T.tpg(-30, 60); T.step(10);
+    const g = window.game, wait = (ms) => new Promise((ok) => setTimeout(ok, ms));
+    for (let i = 0; i < 25 && !g.blocks.has(`${g.HELL.x},${g.HELL.y},${g.HELL.z}`); i++) { T.step(10); await wait(50); } // peklo se staví v updateSpawns
+    g.sendToHell(); T.step(10); g.mobs.length = 0; // Arcidábel žije jen v pekle
     const p = g.player.pos;
-    g.spawnMob('archdevil', p.x, p.z - 3);
-    const m = g.mobs.find((x) => x.type === 'archdevil'); m.bossCd = 99; T.step(2);
+    const m = g.spawnMob('archdevil', p.x, p.z - 3, p.y); m.under = true; m.bossCd = 99; T.step(2);
     const bar = !document.getElementById('bossHealth')?.hidden && /Arcidábel/.test(document.getElementById('bossHealth')?.textContent || '');
     const hp0 = m.hp;
     T.clearInv(); T.give('iron_axe', 1); T.hold('iron_axe'); T.aim(m.pos.x, m.pos.y + 2, m.pos.z);
@@ -527,10 +547,10 @@ try {
     T.clearInv(); T.give('iron_sword', 1); T.hold('iron_sword'); T.aim(m.pos.x, m.pos.y + 2, m.pos.z);
     g.input.lmb = true; T.step(1); g.input.lmb = false; T.step(1);
     const sword = hp0 - m.hp;
-    g.mobs.length = 0; T.step(2);
+    g.mobs.length = 0; T.tpg(-30, 60); T.step(2);
     return { hp0, bar, axe, spell, sword };
   });
-  check('boss: the archdevil has 17 000 HP and a health bar; an axe or a spell does nothing, a sword hurts it', r.hp0 === 17000 && r.bar && r.axe === 0 && r.spell === 0 && r.sword > 0, JSON.stringify(r));
+  check('boss: the archdevil (in hell) has 17 000 HP and a health bar; an axe or a spell does nothing, a sword hurts it', r.hp0 === 17000 && r.bar && r.axe === 0 && r.spell === 0 && r.sword > 0, JSON.stringify(r));
   r = await ev(() => {
     const g = window.game; g.armor[1] = { id: 'iron_chestplate', n: 1 }; const hp = g.player.hp;
     g.damagePlayer(20, 1, 0); T.step(1);

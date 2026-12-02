@@ -26,7 +26,7 @@ const DESC = {
   hoe: 'Pravé tl. na trávu nebo hlínu = zorat pole.', spikes: 'Zraňují příšery, které na ně šlápnou.',
   wand: 'Pravé tl. = kouzlo. Kouzla se učí za XP (nová úroveň = vyber si kouzlo). R = další kouzlo, K = kniha kouzel.',
   nuke_launcher: 'Pravé tl. = vystřelíš atomovku do 90 m. Neomezené atomovky zdarma jsou součástí zbraně; samostatnou munici nepotřebuješ. Nabíjení 2,5 s. Odpalovač ti zůstane; koupíš ho v /shop za 15 zlaťáků.',
-  nuke_item: 'Pravé tl. = hodíš atomovku, kam míříš (do 90 m). Kráter asi 2000 kostek. Nezničí sochu, vězení ani peklo, u spawnu nejde. Hráče zraní jen tam, kde se smí bojovat.',
+  nuke_item: 'Pravé tl. = hodíš atomovku, kam míříš (do 90 m). Obrovský kráter: 44 m široký, 22 m hluboký, asi 22 000 kostek. Zabije všechno do 30 m (hráče jen tam, kde se smí bojovat). Nezničí sochu, vězení ani peklo, do 70 m od spawnu nejde. Hráče zraní jen tam, kde se smí bojovat.',
   ogre_horn: 'Pravé tl. = přivoláš svého zlobra (jednou za 30 s). Jde za tebou a útočí na toho, koho praštíš.',
   coin: 'Zlaťák. /sell v chatu (T) prodá zlato za zlaťáky, /shop otevře obchod.',
   saber_blue: 'Světelný meč z obchodu: nejsilnější meč, svítí.', saber_green: 'Světelný meč z obchodu: nejsilnější meč, svítí.',

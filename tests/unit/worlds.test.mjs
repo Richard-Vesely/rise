@@ -397,19 +397,23 @@ test('fishing rod: pulls a hooked player right in front of the one pulling, neve
   } finally { await stop(srv); }
 });
 
-test('archdevil appears where a player died on the server; the ogre horn summons the player\'s ogre', { timeout: 60000 }, async () => {
+test('archdevil lives in hell on the server (not where a player died); the ogre horn summons the ogre of the player', { timeout: 60000 }, async () => {
   const srv = await startServer({ DATA_DIR: tmp('louka-boss-'), WORLDS: 'svet:Hlavní svět' });
   try {
     const a = player(srv.port, 'Adam', '', { v: 2, world: 'svet' });
     assert.ok(await a.waitFor((m) => m[0] === 'welcome'));
     const { terrainH } = await import('../../shared/world/terrain.js');
+    const { HELL_SPOT, inHell } = await import('../../shared/world/hell.js');
     const at = { ...pose(60, 60), y: terrainH(60, 60) };
     a.send(['pose', at]); await sleep(300);
-    a.send(['pose', { ...at, alive: false }]); // Adam zemřel
-    const boss = await a.waitFor((m) => m[0] === 'mobs' && m[3].some((q) => q[1] === 'archdevil'), 5000);
-    assert.ok(boss, 'the archdevil appears');
+    a.send(['pose', { ...at, alive: false }]); // Adam zemřel ve světě
+    await sleep(3000);
+    assert.ok(!a.msgs.some((m) => m[0] === 'mobs' && m[3].some((q) => q[1] === 'archdevil')), 'no boss where he died');
+    a.send(['pose', { ...pose(HELL_SPOT[0], HELL_SPOT[2]), y: HELL_SPOT[1] }]); // Adam vešel do pekla
+    const boss = await a.waitFor((m) => m[0] === 'mobs' && m[3].some((q) => q[1] === 'archdevil'), 8000);
+    assert.ok(boss, 'the archdevil appears in hell');
     const q = boss[3].find((x) => x[1] === 'archdevil');
-    assert.ok(Math.hypot(q[2] - 60, q[4] - 60) < 3 && q[6] === 17000, 'at the death spot with 17 000 HP');
+    assert.ok(inHell(q[2], q[3], q[4]) && q[6] === 17000, 'in hell with 17 000 HP');
     a.send(['pose', { ...pose(200, 200), y: terrainH(200, 200) }]); await sleep(300);
     a.send(['ogre']);
     assert.ok(await a.waitFor((m) => m[0] === 'mobs' && m[3].some((x) => x[1] === 'ogre'), 5000), 'the ogre comes');
@@ -443,7 +447,7 @@ test('pvp-all world (option for the lektor): fights count in every dimension, no
   } finally { await stop(srv); }
 });
 
-test('shop nuke: thrown where you aim, crater of about 2000 blocks, keeps fixed blocks, not near the spawn, hurts only players who fight', { timeout: 60000 }, async () => {
+test('shop nuke: thrown where you aim, crater of about 22 000 blocks, keeps fixed blocks, not near the spawn, hurts only players who fight', { timeout: 60000 }, async () => {
   const srv = await startServer({ DATA_DIR: tmp('louka-nuke-'), WORLDS: 'svet:Hlavní svět' });
   try {
     const a = player(srv.port, 'Adam', '', { v: 2, world: 'svet' }), b = player(srv.port, 'Bára', '', { v: 2, world: 'svet' });
@@ -454,16 +458,16 @@ test('shop nuke: thrown where you aim, crater of about 2000 blocks, keeps fixed 
     a.send(['nuke', 12, terrainH(12, 12), 12]); // u spawnu: nic
     await sleep(800);
     assert.ok(!a.msgs.some((m) => m[0] === 'fx'), 'not near the spawn');
-    a.send(['pose', at(200, 200)]); b.send(['pose', at(205, 205)]); await sleep(300); // Bára má souboje vypnuté
-    a.send(['nuke', 205, terrainH(205, 205), 205]);
+    a.send(['pose', at(300, 300)]); b.send(['pose', at(305, 305)]); await sleep(300); // Bára má souboje vypnuté
+    a.send(['nuke', 305, terrainH(305, 305), 305]);
     assert.ok(await b.waitFor((m) => m[0] === 'fx' && m[1] === 'nuke'), 'everyone sees it fall');
-    await b.waitFor((m) => m[0] === 'ops' && m[1].some((o) => o[0] === 'v' && Math.hypot(o[1] - 205, o[3] - 205) < 9), 5000);
+    await b.waitFor((m) => m[0] === 'ops' && m[1].some((o) => o[0] === 'v' && Math.hypot(o[1] - 305, o[3] - 305) < 23), 8000);
     await sleep(400);
-    const holes = b.msgs.filter((m) => m[0] === 'ops').flatMap((m) => m[1]).filter((o) => o[0] === 'v' && Math.hypot(o[1] - 205, o[3] - 205) < 9);
-    assert.ok(holes.length > 1500 && holes.length < 2600, `crater of about 2000 blocks (${holes.length})`);
+    const holes = b.msgs.filter((m) => m[0] === 'ops').flatMap((m) => m[1]).filter((o) => o[0] === 'v' && Math.hypot(o[1] - 305, o[3] - 305) < 23);
+    assert.ok(holes.length > 17000 && holes.length < 30000, `crater of over 20 000 blocks (${holes.length})`);
     assert.ok(!b.msgs.some((m) => m[0] === 'dmg'), 'Bára does not fight (N off): the bomb does not hurt her');
-    a.send(['pose', at(400, 400, { pv: 1 })]); b.send(['pose', at(404, 404, { pv: 1 })]); await sleep(300);
-    a.send(['nuke', 404, terrainH(404, 404), 404]);
+    a.send(['pose', at(600, 600, { pv: 1 })]); b.send(['pose', at(604, 604, { pv: 1 })]); await sleep(300);
+    a.send(['nuke', 604, terrainH(604, 604), 604]);
     assert.ok(await b.waitFor((m) => m[0] === 'dmg' && m[1] >= 999, 6000), 'with fights on (N) it does');
     for (const p of [a, b]) await p.close();
   } finally { await stop(srv); }

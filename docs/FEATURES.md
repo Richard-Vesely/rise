@@ -479,8 +479,9 @@ Monsters stay away from the shrine; light blocks keep shadow-eaters away.
 *Kód:* behaviour, spawning, loot, invulnerability `shared/sim/mobs.js`; attack rules `shared/tools.js`; models `client/src/mobs/mob-models.js`; animation and life (`poseMob`, also for the client's puppets), sounds, hit effects `client/src/mobs/mobs.js`;
 attack and meter `client/src/player/interaction.js`; camera kick, hurt tilt, hit-stop, view bobbing `client/src/player/camera-feel.js`; hand and swings `client/src/render/held-item.js`; bow and arrows `client/src/player/bow.js` (models `client/src/render/bow-model.js`).
 
-- **Arcidábel** (boss): appears where a player died (at most one at a time, at the earliest 10 minutes after the last one,
-  never in a `pvp` arena world or in the prison), with a fire pillar, a roar and a toast. 17 000 HP, **only swords hurt it**
+- **Arcidábel** (boss): lives only in **hell**: it appears in the middle of hell (in front of the statue) when a player is
+  there, at most one at a time, the next one at the earliest 10 minutes after the last was killed; a boss outside hell
+  disappears (`hellBoss` in `shared/sim/archdevil.js`). It comes with a fire pillar, a roar and a toast. 17 000 HP, **only swords hurt it**
   (`swordsOnly`: spells, wands, the bow, shop gadgets, the ogre and the army do nothing; the owner's wand is Richard's and
   unchanged). Chases players like other monsters (30 damage) and every 3.5–6 s (a third faster below half HP, also
   stronger) does a super attack with a red warning circle: *fire wave* around itself (45 within 9 m), *leap* onto a
@@ -495,9 +496,10 @@ attack and meter `client/src/player/interaction.js`; camera kick, hurt tilt, hit
   messages without it retain the original falling-bomb behavior. Spawn/fixed-block/PvP checks remain in shared/sim/strikes.js
   and shared/net/room.js. Available in solo, browser host and server; prison prevents use.
 - **Atomic bomb from the shop** (*Atomovka*, 3000 coins, `nuke_item`): right-click throws it where you aim (up to 90 m).
-  Everyone sees the missile fall for 2.5 s, then flash, fireball, mushroom cloud and shock wave; the crater removes about
-  2000 blocks (underground and built blocks). Safety: never the unbreakable blocks (statue, prison, hell: `fixed`) or
-  bedrock, not within 45 m of a shrine (the spawn and the statue are there), and it hurts players (999 within 14 m) only
+  Everyone sees the missile fall for 2.5 s, then flash, fireball, mushroom cloud and shock wave; the crater is a huge bowl
+  44 m wide and 22 m deep, over 20 000 blocks (underground and built blocks; the server needs about 0.25 s once for it).
+  (The kid asked for 1000 × 200 m: that would be ~150 million blocks and freeze the server.) Safety: never the unbreakable
+  blocks (statue, prison, hell: `fixed`) or bedrock, not within 70 m of a shrine (the spawn and the statue are there), and it hurts players (999 within 30 m) only
   where fights are allowed (a `pvp` / `pvp-all` world, `pvp-mark` in Markova dimenze, or both with N on; yourself always).
   Mobs in reach die (not the archdevil). Rules `shared/sim/strikes.js` (`canHurt` in `shared/net/room.js`), look
   `client/src/world/boom.js`.
@@ -808,6 +810,7 @@ under the feet / being mined), `ambience.js` (ambience beds and one-shots), `hum
 `volume.js` (slider values), `movement.js` (water entry/exit and swimming cadence). Console: `game.Sound.music.start('night')`, `game.soundEnv`, `game.Sound.level()`.
 
 ## 12. Controls (summary)
+- **Zasypání díry:** do chatu (T) napiš `zapln diru` (také `/zapln diru` nebo `zaplň díru`), pak klikni levým nebo pravým tlačítkem na dno či okraj. Souvislá vykopaná díra se zasype zeminou až k původnímu povrchu okolního terénu; stavby a přirozené jeskyně zůstanou zachované. Příkaz funguje i ve hře pro více hráčů, mimo vězení. Kliknutí mimo díru výběr zruší. Stejným příkazem se výběr také zruší; limit je 1024 sloupců a 8192 bloků.
 - **Body control with a webcam** (Settings → *Ovládání tělem*: *Chůze na místě*, *Náklon* or *Jen rukama (vsedě)*): MediaPipe Pose (Google; the library
   and the model are downloaded from the internet only when switched on) finds the body in the camera picture; the video stays in
   the computer. Walk: march on the spot (speed by the pace, fast = run) or lean forward / back; lean to the side = step aside; arm

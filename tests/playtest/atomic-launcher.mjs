@@ -19,22 +19,22 @@ try{
   assert.equal(protectedAmmo,0);assert.equal(await page.evaluate(()=>window.atomicShotN),0);console.log('PASS atomic launcher: bought for 15 coins with no separate ammo; protected spawn still refuses firing');
   const fired=await page.evaluate(()=>{
     const g=game;for(let x=-301;x<=-299;x++)for(let z=299;z<=301;z++)g.blocks.set(`${x},39,${z}`,'tech_panel');
-    g.blocks.set('-300,40,330','cobble');g.blocks.set('-299,40,330','statue_stone');g.rebuildBlocks();
-    T.tp(-299.5,300.5,40);T.aim(-299.5,40.5,330.5);window.requestAnimationFrame=window.nativeRAF;
+    g.blocks.set('-300,40,345','cobble');g.blocks.set('-299,40,345','statue_stone');g.rebuildBlocks();
+    T.tp(-299.5,300.5,40);T.aim(-299.5,40.5,345.5);window.requestAnimationFrame=window.nativeRAF;
     g.input.rmb=true;T.step(1,.016);g.input.rmb=false;T.step(1,.016);
     const first=g.countItem('nuke_item'),obj=g.scene.children.find(o=>o.name==='atomic-projectile'),projectile=!!obj;
     obj.updateMatrixWorld(true);
     const nose=g.camera.position.clone().set(0,1,0).applyQuaternion(obj.children[0].getWorldQuaternion(g.camera.quaternion.clone()));
-    const toward=g.camera.position.clone().set(-299.5,40.5,330).sub(obj.position).normalize(),oriented=nose.dot(toward)>.98;
+    const toward=g.camera.position.clone().set(-299.5,40.5,345).sub(obj.position).normalize(),oriented=nose.dot(toward)>.98;
     g.input.rmb=true;T.step(1,.016);g.input.rmb=false;T.step(1,.016);
     return {first,after:g.countItem('nuke_item'),shots:window.atomicShotN,coins:g.countItem('coin'),gun:g.countItem('nuke_launcher'),projectile,oriented,model:!!g.scene.getObjectByName('atomic-launcher'),icon:!!g.ICONS.nuke_launcher};
   });
   assert.deepEqual(fired,{first:0,after:0,shots:1,coins:0,gun:1,projectile:true,oriented:true,model:true,icon:true});
-  const hit=await page.evaluate(()=>{T.step(25,.05);return {gone:!game.blocks.has('-300,40,330'),fixed:game.blocks.get('-299,40,330'),alive:game.player.alive};});
+  const hit=await page.evaluate(()=>{T.step(25,.05);return {gone:!game.blocks.has('-300,40,345'),fixed:game.blocks.get('-299,40,345'),alive:game.player.alive};});
   assert.deepEqual(hit,{gone:true,fixed:'statue_stone',alive:true});
   console.log('PASS atomic launcher: visible shot and held model, free shot without any ammo, reload blocks a second shot, explosion removes target and preserves fixed blocks');
   const again=await page.evaluate(()=>{
-    const g=game;T.give('nuke_item',1);g.blocks.set('-300,40,350','cobble');g.rebuildBlocks();T.aim(-299.5,40.5,350.5);T.step(30,.05);
+    const g=game;T.give('nuke_item',1);g.blocks.set('-300,40,370','cobble');g.rebuildBlocks();T.aim(-299.5,40.5,370.5);T.step(30,.05);
     g.input.rmb=true;T.step(1,.016);g.input.rmb=false;T.step(1,.016);return {ammo:g.countItem('nuke_item'),gun:g.countItem('nuke_launcher'),shots:window.atomicShotN,coins:g.countItem('coin')};
   });
   assert.deepEqual(again,{ammo:1,gun:1,shots:2,coins:0});assert.deepEqual(page.errors,[]);
