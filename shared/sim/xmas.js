@@ -9,7 +9,7 @@ import { inHell } from '../world/hell.js';
 import { groundHeight } from '../world/voxels.js';
 import { spawnGroundItem } from './ground-items.js';
 
-export const XMAS = { every: 20, radius: 12, height: 26 };
+export const XMAS = { every: 20, radius: 12, height: 26, off: false }; // off: vypnout (play-testy, ať dárky nepletou jiné kontroly)
 /** Běží event? (1.–24. prosince podle času toho, kdo drží svět) */
 export const xmasActive = (now = new Date()) => now.getMonth() === 11 && now.getDate() <= 24;
 
@@ -25,7 +25,7 @@ export function pickGift(rnd = Math.random) {
 const timers = new Map(); // hráč -> s do dalšího dárku
 /** Každý krok simulace (z updateMobs). Vrací počet dárků, které právě začaly padat. */
 export function updateXmas(dt, TG, now = new Date()) {
-  if (!xmasActive(now) || NET.pvp) return 0;
+  if (XMAS.off || !xmasActive(now) || NET.pvp) return 0;
   let n = 0;
   for (const T of TG) {
     if (!T.alive || inPrison(T.pos.x, T.pos.y, T.pos.z)) continue;

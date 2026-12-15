@@ -429,6 +429,17 @@ try {
   check('shop: /sell turns gold into coins (20 ingots × 10 + 2 blocks × 90 = 380)', r.coins === 380 && r.gold === 0, JSON.stringify(r));
   check('shop: /shop lists sabers, trident, wings, flamethrower, medkit, the jet and 123 more game items; buying takes coins', ['saber_red', 'trident', 'wings', 'flamethrower', 'medkit', 'jet'].every((id) => r.items.includes(id)) && r.items.length >= 138 && ['iron_pick', 'pizza', 'car'].every((id) => r.items.includes(id)) && r.after.saber === 1 && r.after.wings === 1 && r.after.coins === 380 - 150 - 60 && r.jet === 0 && r.closed, JSON.stringify(r));
   check('shop: wings give 30 s of flying on right click', r.fly > 29, JSON.stringify(r));
+  r = await ev(() => { // vánoční event (jen 1.–24. 12.): dárky padají z nebe kolem hráče
+    const g = window.game, d = new Date(), on = d.getMonth() === 11 && d.getDate() <= 24;
+    if (!on) return { on };
+    g.groundItems.length = 0; g.XMAS.off = false; T.tpg(-60, 80); g.player.flyT = 1e6;
+    T.step(1000, 0.05); // 50 s
+    g.XMAS.off = true;
+    const near = g.groundItems.filter((it) => Math.hypot(it.pos.x - g.player.pos.x, it.pos.z - g.player.pos.z) < 14).map((it) => it.id);
+    g.groundItems.length = 0; g.player.flyT = 0;
+    return { on, near };
+  });
+  check('christmas event: in December gifts fall from the sky around the player', !r.on || r.near.length >= 1, JSON.stringify(r));
   r = await ev(() => { // speciální vychytávky: lektvar rychlosti, teleportační koule, raketový batoh, granát, hák
     const g = window.game, use = (id) => { T.clearInv(); T.give(id, 1); T.hold(id); g.input.rmb = true; T.step(1, 0.016); g.input.rmb = false; T.step(1, 0.016); };
     g.mobs.length = 0; T.tpg(-40, 60); T.step(5);
@@ -544,7 +555,9 @@ try {
     const axe = hp0 - m.hp;
     g.hitMob(m, 50, 0, 0, { charge: 1 }); // jako kouzlo nebo střela
     const spell = hp0 - m.hp - axe;
-    T.clearInv(); T.give('iron_sword', 1); T.hold('iron_sword'); T.aim(m.pos.x, m.pos.y + 2, m.pos.z);
+    for (let i = g.mobs.length - 1; i >= 0; i--) if (g.mobs[i] !== m) g.mobs.splice(i, 1); // ďáblové z pekla by stáli v cestě
+    T.clearInv(); T.give('iron_sword', 1); T.hold('iron_sword'); m.bossCd = 99; m.pos.set(p.x, p.y, p.z - 3); T.step(20, 0.05); // nabít útok
+    T.aim(m.pos.x, m.pos.y + 2, m.pos.z);
     g.input.lmb = true; T.step(1); g.input.lmb = false; T.step(1);
     const sword = hp0 - m.hp;
     g.mobs.length = 0; T.tpg(-30, 60); T.step(2);

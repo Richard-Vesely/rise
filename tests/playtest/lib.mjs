@@ -95,6 +95,7 @@ export async function waitGame(page, timeout = 120000) {
   await page.evaluate(() => {
     const g = window.game;
     g.testMode = true;
+    if (g.XMAS) g.XMAS.off = true; // vánoční event (v prosinci) by házel dárky mezi kontrolované předměty
     window.T = {
       step(n = 1, dt = 0.05) { for (let i = 0; i < n; i++) g.tick(dt); },
       aim(x, y, z) {
