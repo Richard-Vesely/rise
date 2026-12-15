@@ -376,6 +376,13 @@ mining and placing `client/src/player/interaction.js` + `targeting.js`, backpack
   is **not** built (rule 11: Richard's decision); `sendToHell()` in `client/src/world/hell.js` is ready for him.
   Code: data `shared/data/hell.js`, place `shared/world/hell.js`, browser `client/src/world/hell.js`, devil model `client/src/mobs/mob-models.js`.
 
+- **Christmas event** (*Vánoční event*, 1–24 December by the clock of whoever holds the world): about every 20 s a gift
+  falls from the sky (26 m high, in hell lower under the roof) within 12 m of every player, with a sparkling trail and a
+  toast when the game starts. What falls (`XMAS_GIFTS` in `shared/data/xmas.js`): markorite, gold ingots, candy canes,
+  gingerbread, fire gems, Mark apples, shards, and rarely the **Christmas armor** (*Vánoční zbroj*, 5/10/8/5, full set: you
+  heal slowly), the **candy sword** (15) and the **ice sword** (16), both glowing like light sabers. Not in the prison or a
+  `pvp` arena world. Rules `shared/sim/xmas.js`, look `client/src/world/xmas.js`.
+
 ## 5. Food and cooking
 - **Campfire** (*Táborák*): roast meat and fish, smelt iron, bake sand into glass, clay into tiles.
 - **Stove kitchen** (*Sporák*, cookbook *Kuchařka*): 36 dishes (goulash, schnitzel, dumplings, pizza, pancakes,

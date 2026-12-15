@@ -310,7 +310,7 @@ function isoBoxes(top, side, boxes) {
   }));
   // Obchod za zlato (shared/data/shop.js): zlaťák, světelné meče, trojzubec, křídla, plamenomet, lékárnička
   icon('coin', face((x, y) => { const d = Math.hypot(x - 7.5, y - 7.5); return d < 6.5 ? (d > 5.3 ? '#a8801a' : Math.abs(x - 7.5) < 1 && y > 4 && y < 11 ? '#fff0a0' : x + y < 13 ? '#ffe46a' : '#f0b82a') : null; }));
-  for (const [id, col, core] of [['saber_blue', '#3aa8ff', '#e0f4ff'], ['saber_green', '#3aff5a', '#e8ffe8'], ['saber_red', '#ff2a2a', '#ffe0e0'], ['saber_purple', '#b05aff', '#f4e8ff'], ['fire_sword', '#ff5a1a', '#ffe070'], ['saber_gold', '#ffc830', '#fff8d0']]) {
+  for (const [id, col, core] of [['saber_blue', '#3aa8ff', '#e0f4ff'], ['saber_green', '#3aff5a', '#e8ffe8'], ['saber_red', '#ff2a2a', '#ffe0e0'], ['saber_purple', '#b05aff', '#f4e8ff'], ['fire_sword', '#ff5a1a', '#ffe070'], ['saber_gold', '#ffc830', '#fff8d0'], ['candy_sword', '#ff3a4a', '#ffffff'], ['ice_sword', '#9ae8ff', '#ffffff']]) {
     icon(id, face((x, y) => {
       const s = x + y, off = Math.abs(s - 15);
       if (x <= 5 && y >= 10) return off <= 0.8 ? (x === 3 || x === 5 ? '#2a2a30' : '#9aa2ac') : null; // rukojeť
@@ -357,6 +357,19 @@ function isoBoxes(top, side, boxes) {
     const d = Math.hypot(x - 3, y - 13);
     if (d > 6.5 && d < 10.5 && x > 2 && y < 12) return Math.abs(d - 8.5) < 0.6 ? '#c8a040' : d < 8 ? '#f0e4c8' : '#c8b890';
     return x >= 1 && x <= 3 && y >= 9 && y <= 13 ? '#c8a040' : null;
+  }));
+  // vánoční event: lízátko hůlka (bílo-červená spirála) a perníček (panáček s polevou)
+  icon('candy_cane', face((x, y) => {
+    const hook = Math.hypot(x - 9, y - 5), stick = Math.abs(x - 6) < 1.3 && y >= 5 && y <= 14;
+    if (!((hook > 2 && hook < 4.6 && (y < 5.2 || x < 9)) || stick)) return null;
+    return (x + y) % 4 < 2 ? '#e8202a' : '#ffffff';
+  }));
+  icon('gingerbread', face((x, y) => {
+    const head = Math.hypot(x - 7.5, y - 4) < 2.6, body = Math.abs(x - 7.5) < 2.4 && y > 5 && y < 11;
+    const arms = y > 6 && y < 8.5 && x > 2 && x < 13, legs = y >= 11 && y < 15 && (Math.abs(x - 5.8) < 1.2 || Math.abs(x - 9.2) < 1.2);
+    if (!(head || body || arms || legs)) return null;
+    if ((y === 4 && (x === 6 || x === 9)) || (Math.abs(x - 7.5) < 0.6 && (y === 7 || y === 9))) return '#ffffff'; // oči a knoflíky
+    return '#b8692a';
   }));
   icon('lava_bucket', face((x, y) => {
     if (y < 4 || y > 14 || x < 3 || x > 12) return null;
