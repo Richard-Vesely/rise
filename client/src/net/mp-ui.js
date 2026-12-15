@@ -3,7 +3,8 @@ import './avatars.js'; // pořadí spouštění: nejdřív předchozí modul (vi
 import { FLIGHT_POTION,flightPotionCommand } from '../../../shared/sim/flight-potion.js';
 import { addItem } from '../player/inventory.js';
 import { NET } from '../../../shared/net/net.js';
-import { broadcast, kick, others, setPerm, armyChat } from '../../../shared/net/room.js';
+import { broadcast, kick, others, setPerm, armyChat, roomIslandChat } from '../../../shared/net/room.js';
+import { islandCommand } from '../world/island.js';
 import { BOOT } from '../game/boot.js';
 import { saveGame } from '../game/save.js';
 import { lockPointer, unlockPointer } from '../player/player.js';
@@ -57,6 +58,8 @@ function sendChat(text) {
     return;
   }
   if (text.startsWith('/') && shopCommand(text)) return; // obchod za zlato: /sell, /shop (ui/shop.js), pro každého
+  if (text.startsWith('/') && islandCommand(text)) return; // /doma, ve hře pro jednoho /ostrov (world/island.js)
+  if (NET.host && text.startsWith('/') && roomIslandChat('host', NET.name, text)) return; // hostitel: /ostrov, /povolit (shared/net/islands-room.js)
   if (NET.host && text.startsWith('/') && armyChat('host', NET.name, text)) return; // příkaz armády (jen hostitel jménem Marek)
   chatLine(NET.name, text);
   if (NET.mode === 'sp') return; // hra pro jednoho: chat jen pro příkazy, není komu psát

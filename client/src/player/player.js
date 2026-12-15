@@ -85,8 +85,8 @@ export function openCostume() {
 // tlačítko Oblek je pod brněním v batohu (ui/inventory-ui.js překresluje okno, proto delegace)
 $('inventory').addEventListener('click', (e) => { if (e.target.closest('#costumeBtn')) openCostume(); });
 $('modeBtn').textContent = `Režim: ${creative ? 'Kreativní' : 'Přežití'}`;
-export function setCreative(on) {
-  if (on && !NET.perm) { toast('Kreativní režim zakázal hostitel'); return; }
+export function setCreative(on, force = false) { // force: ostrov (world/island.js) kreativ zapíná a vypíná sám
+  if (on && !NET.perm && !force) { toast('Kreativní režim zakázal hostitel'); return; }
   if (on && NET.jail) { toast('Ve vězení kreativní režim nejde'); return; } // vězení serveru kroužku (player/prison.js)
   creative = on;
   if (!on) player.flying = false;

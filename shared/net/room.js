@@ -9,6 +9,7 @@ import { claimGroundItem } from '../sim/ground-items.js';
 import { armyCommand, armyHit } from '../sim/army.js';
 import { hurtMob, mobs, spawnMob } from '../sim/mobs.js';
 import { dragonNet } from '../sim/dragon.js';
+import { islandChat, islandOpsOk } from './islands-room.js';
 import { bossNet } from '../sim/archdevil.js';
 import { petHit, summonOgre } from '../sim/pets.js';
 import { NUKE, addNuke, strikeHooks } from '../sim/strikes.js';
@@ -122,7 +123,7 @@ function onClientMsg(P, msg) {
     case 'ops': {
       const [, cr, ops] = msg;
       if (!Array.isArray(ops)) return;
-      if (cr && !P.perm) { // kreativní změny od hráče bez povolení hostitel ignoruje a vrátí mu skutečný stav
+      if (cr && !P.perm && !islandOpsOk(P.name, ops)) { // kreativní změny od hráče bez povolení hostitel ignoruje a vrátí mu skutečný stav (na ostrově, kam smí, projdou: islands-room.js)
         const fix = ops.filter((o) => (o[0] === 'm' && o[1] === 'blocks') || o[0] === 'v')
           .map((o) => (o[0] === 'm' ? ['m', 'blocks', o[2], blocks.get(o[2]) ?? null] : ['v', o[1], o[2], o[3], getVox(o[1], o[2], o[3])]));
         if (fix.length) sendTo(P.pid, ['ops', fix]);
@@ -191,7 +192,7 @@ function onClientMsg(P, msg) {
       if (msg[1] === 'host') room.onGift(id, P.name); else if (others.has(msg[1])) sendTo(msg[1], ['gift', id, P.name]);
       break;
     }
-    case 'chat': { const text = String(msg[1] || '').slice(0, 200).trim(); if (!text) return; if(flightPotionCommand(text)){sendTo(P.pid,['give',FLIGHT_POTION,1]);sendTo(P.pid,['toast','Lektvar nekonečného létání máš v batohu']);break;} if (text.startsWith('/') && armyChat(P.pid, P.name, text)) return; room.onChat(P.name, text); broadcast(['chat', P.name, text], P.pid); break; }
+    case 'chat': { const text = String(msg[1] || '').slice(0, 200).trim(); if (!text) return; if(flightPotionCommand(text)){sendTo(P.pid,['give',FLIGHT_POTION,1]);sendTo(P.pid,['toast','Lektvar nekonečného létání máš v batohu']);break;} if (text.startsWith('/') && armyChat(P.pid, P.name, text)) return; if (text.startsWith('/') && roomIslandChat(P.pid, P.name, text)) return; room.onChat(P.name, text); broadcast(['chat', P.name, text], P.pid); break; }
   }
 }
 // ---------- souboje hráčů (svět s volbou pvp, pvp-mark = oba v Markově dimenzi, nebo kdekoli oba se zapnutými souboji – klávesa N,
@@ -285,6 +286,12 @@ export function arenaDeath(P) {
 }
 // ---------- Markova armáda: příkaz v chatu od hráče Marek (sim/army.js); nikomu se nerozesílá, odpověď dostane jen on.
 // leader (jen server kroužku, server/army-owner.js): true = smí velet i když se nejmenuje Marek
+/** Ostrovy: /ostrov, /ostrov <jméno>, /povolit <jméno> (shared/net/islands-room.js). Hostitel volá z client/src/net/mp-ui.js. */
+export function roomIslandChat(pid, name, text) {
+  const players = [...(room.local ? [{ pid: 'host', name: NET.name }] : []), ...[...others.values()].map((P) => ({ pid: P.pid, name: P.name }))];
+  const send = (to, msg) => { if (to === 'host') NET.onIsland?.(msg); else sendTo(to, msg); };
+  return islandChat(pid, name, text, { players, send, reply: (to, t) => (to === 'host' ? room.onChat('🏝 Ostrov', t) : sendTo(to, ['chat', '🏝 Ostrov', t])) });
+}
 export function armyChat(pid, name, text, leader = undefined) {
   const me = playerOf(pid), pose = me?.pose;
   const players = [...(room.local ? [{ pid: 'host', name: NET.name }] : []), ...[...others.values()].map((P) => ({ pid: P.pid, name: P.name }))];

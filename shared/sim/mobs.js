@@ -20,6 +20,7 @@ import { armyPlan, updateArmy } from './army.js';
 import { HUNT, huntPlan, updateHunts } from './hunt.js';
 import { PRISON_SPIDERS, inPrison, prisonBuilt, spiderSpot } from '../world/prison.js';
 import { devilSpot, ensureHell, hellBuilt, inHell } from '../world/hell.js';
+import { inIslands } from '../world/islands.js';
 import { bossKilled, hellBoss, updateArchdevil } from './archdevil.js';
 import { petPlan } from './pets.js';
 import { updateStrikes } from './strikes.js';
@@ -257,6 +258,7 @@ export function updateSpawns(dt, night) {
   ensureHell(); // peklo (shared/world/hell.js) se postaví jednou, ať je kam vejít portálem
   const c = NET.spawnCenter(); // tvorové se rodí kolem některého z hráčů
   if (!c) return; // na serveru nikdo není
+  if (inIslands(c.x, c.y, c.z)) return; // ostrovy hráčů (shared/world/islands.js): klid, žádní tvorové
   // vězení (jen server kroužku): pavouci kolem vězně v každém kroku, ne jen když náhoda vybere jeho (na plném serveru by jich bylo málo)
   const jailed = NET.targets().find((t) => t.alive && inPrison(t.pos.x, t.pos.y, t.pos.z));
   if (jailed && prisonBuilt() && mobs.filter((m) => m.type === 'spider' && !m.dead).length < PRISON_SPIDERS) {

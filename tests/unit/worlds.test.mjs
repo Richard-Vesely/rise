@@ -76,8 +76,10 @@ test('two worlds: list, choice, isolation, creative, limits, save and restart', 
     assert.ok(await old.waitFor((m) => m[0] === 'welcome'), 'an old client joins');
     assert.equal(old.welcome.worldInfo.id, 'svet', '…the first world');
 
-    const b = player(srv.port, 'Bára', 'tajne', { v: 2, world: 'kreativ' }), d = player(srv.port, 'Dan', 'tajne', { v: 2, world: 'KREATIV' });
-    assert.ok(await b.waitFor((m) => m[0] === 'welcome') && await d.waitFor((m) => m[0] === 'welcome'));
+    const b = player(srv.port, 'Bára', 'tajne', { v: 2, world: 'kreativ' });
+    assert.ok(await b.waitFor((m) => m[0] === 'welcome'));
+    const d = player(srv.port, 'Dan', 'tajne', { v: 2, world: 'KREATIV' }); // až po Báře: jinak Bára nemusí dostat 'join' Dana
+    assert.ok(await d.waitFor((m) => m[0] === 'welcome'));
     assert.deepEqual(b.welcome.worldInfo, { id: 'kreativ', name: 'Kreativní svět', creative: true, pvp: false, pvpMark: false, first: false });
     assert.equal(b.welcome.perm, true, 'creative is allowed in the creative world');
     const full = player(srv.port, 'Eva', 'tajne', { v: 2, world: 'svet' });
@@ -469,6 +471,43 @@ test('shop nuke: thrown where you aim, crater of about 22 000 blocks, keeps fixe
     a.send(['pose', at(600, 600, { pv: 1 })]); b.send(['pose', at(604, 604, { pv: 1 })]); await sleep(300);
     a.send(['nuke', 604, terrainH(604, 604), 604]);
     assert.ok(await b.waitFor((m) => m[0] === 'dmg' && m[1] >= 999, 6000), 'with fights on (N) it does');
+    for (const p of [a, b]) await p.close();
+  } finally { await stop(srv); }
+});
+
+test('islands: /ostrov to your own island with a golden palace; a foreign one only after /povolit; creative edits only on islands you may use', { timeout: 60000 }, async () => {
+  const { islandOf, onIslandOf } = await import('../../shared/world/islands.js');
+  const srv = await startServer({ DATA_DIR: tmp('louka-ostrov-'), WORLDS: 'svet:Hlavní svět' });
+  try {
+    const a = player(srv.port, 'Adam', '', { v: 2, world: 'svet' }), b = player(srv.port, 'Bára', '', { v: 2, world: 'svet' });
+    for (const p of [a, b]) assert.ok(await p.waitFor((m) => m[0] === 'welcome'));
+    assert.equal(a.welcome.perm, false, 'no creative in the survival world');
+    a.send(['pose', pose(5, 14)]); b.send(['pose', pose(7, 14)]); await sleep(300);
+    const A = islandOf('Adam');
+    a.send(['chat', '/ostrov']);
+    const go = await a.waitFor((m) => m[0] === 'ostrov');
+    assert.ok(go && go[1] === A.x && go[3] === A.z && go[4] === 'Adam', 'Adam goes to his own island');
+    assert.ok(await b.waitFor((m) => m[0] === 'ops' && m[1].some((o) => o[0] === 'm' && o[1] === 'blocks' && o[3] === 'gold_block')), 'the island with a golden palace is built');
+    assert.ok(!b.msgs.some((m) => m[0] === 'chat' && m[2] === '/ostrov'), 'the command is not sent to the others');
+    // kreativ: na svém ostrově ano, jinde ne
+    const k = `${A.x + 10},${A.y + 1},${A.z - 10}`;
+    a.send(['ops', 1, [['m', 'blocks', k, 'bricks']]]);
+    assert.ok(await b.waitFor((m) => m[0] === 'ops' && m[1].some((o) => o[2] === k && o[3] === 'bricks')), 'creative building on his own island passes');
+    a.send(['ops', 1, [['m', 'blocks', '3,1,20', 'bricks']]]);
+    assert.ok(await a.waitFor((m) => m[0] === 'perm' && m[1] === false), 'creative building elsewhere is refused');
+    // cizí ostrov: jen s povolením
+    b.send(['chat', '/ostrov adam']);
+    assert.ok(await a.waitFor((m) => m[0] === 'chat' && m[1] === '🏝 Ostrov' && /Bára chce na tvůj ostrov/.test(m[2])), 'Adam is asked');
+    await sleep(300);
+    assert.ok(!b.msgs.some((m) => m[0] === 'ostrov'), 'Bára waits');
+    const kb = `${A.x - 8},${A.y + 1},${A.z + 4}`;
+    b.send(['ops', 1, [['m', 'blocks', kb, 'glass']]]);
+    assert.ok(await b.waitFor((m) => m[0] === 'perm' && m[1] === false), 'no building on a foreign island without permission');
+    a.send(['chat', '/povolit Bára']);
+    const gb = await b.waitFor((m) => m[0] === 'ostrov');
+    assert.ok(gb && gb[4] === 'Adam' && onIslandOf('Adam', gb[1], gb[2] + 1, gb[3]), 'after /povolit Bára goes to Adam\'s island');
+    b.send(['ops', 1, [['m', 'blocks', kb, 'glass']]]);
+    assert.ok(await a.waitFor((m) => m[0] === 'ops' && m[1].some((o) => o[2] === kb && o[3] === 'glass')), 'now she may build there');
     for (const p of [a, b]) await p.close();
   } finally { await stop(srv); }
 });
