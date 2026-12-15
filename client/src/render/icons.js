@@ -97,6 +97,7 @@ export const ICONS = (() => {
     sky: { L: '#ffffff', M: '#ffe7a0', D: '#c0902e' },
     fire: { L: '#ffd040', M: '#ff5a1a', D: '#6a120a' },
     legend: { L: '#fff6a0', M: '#ffb020', D: '#a8200a' },
+    xmas: { L: '#ffffff', M: '#d8202a', D: '#1a7a2a' },
   };
   const HELMET = ['................', '................', '................', '....DDDDDDDD....', '...DLLLMMMMMD...', '..DLMMMMMMMMMD..',
     '..DLMMMMMMMMMD..', '..DMMDDDDDDMMD..', '..DMD......DMD..', '..DMD......DMD..', '...D........D...'];

@@ -108,6 +108,7 @@ export function updateSurvival(dt) {
     if (player.hp <= 0) { die(); return; }
   }
   if (fullSet() === 'sky') player.hp = Math.min(100, player.hp + dt);
+  if (fullSet() === 'xmas') player.hp = Math.min(100, player.hp + dt * 0.8); // vánoční zbroj
   if (fullSet() === 'legend') player.hp = Math.min(100, player.hp + dt * 1.5); // legendární ohnivá zbroj (z Arcidábla)
   if (blocks.get(bkey(Math.floor(player.pos.x), Math.floor(player.pos.y + 0.1), Math.floor(player.pos.z))) === 'spikes') {
     player.hp -= 3 * dt; setVignette(Math.max(vignette, 0.5));

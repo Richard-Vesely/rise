@@ -10,7 +10,7 @@ test('data tables are complete (counts from Marek\'s version 2778d1b)', () => {
   // + 5 futuristických bloků (technický a bílý panel, 3 neony; shared/data/tech.js) + luk a šíp (2 předměty, 2 recepty)
   // + 13 vozidel a dílů (kolo, lodě, hydroplán, garáž a vylepšení; shared/data/tech.js) + čarovná hůl
   // + hůl vlastníka (owner_wand) + oko obřího pavouka (vězení serveru kroužku) + obchod za zlato: zlaťák, 4 světelné meče, trojzubec, křídla, plamenomet, lékárnička, stíhačka
-  assert.equal(Object.keys(ITEMS).length, 360 + 5 + 2 + 13 + 1 + 1 + 1 + 10 + 6 + 10 + 10 + 1 + 1 + 1 + 5 + 7 + 1 + 1); // + atomovka z obchodu // + Arcidábel: 4 kusy legendární ohnivé zbroje a Zlobří roh // + raketový systém (7) + lektvar nekonečného létání // + štít (druhá ruka, client/src/player/offhand.js) + trezor (safe) // + lektvar nekonečných XP (xp_potion, jen vlastník) // + 10 vychytávek: zlatý meč, raketový batoh, teleportační koule, mrazicí paprsek, blaster, hromové kladivo, lektvar rychlosti, granát, ohňostroj, hák // + přehrávač filmové hudby a 5 hudebních disků; + peklo: portál, ohnivý drahokam, kbelík lávy, ohnivá koule, ohnivý meč, hororový disk, 4 kusy ohnivého brnění
+  assert.equal(Object.keys(ITEMS).length, 360 + 5 + 2 + 13 + 1 + 1 + 1 + 10 + 6 + 10 + 10 + 1 + 1 + 1 + 5 + 7 + 1 + 1 + 8); // + vánoční event: 4 kusy vánoční zbroje, cukrový a ledový meč, lízátko, perníček // + atomovka z obchodu // + Arcidábel: 4 kusy legendární ohnivé zbroje a Zlobří roh // + raketový systém (7) + lektvar nekonečného létání // + štít (druhá ruka, client/src/player/offhand.js) + trezor (safe) // + lektvar nekonečných XP (xp_potion, jen vlastník) // + 10 vychytávek: zlatý meč, raketový batoh, teleportační koule, mrazicí paprsek, blaster, hromové kladivo, lektvar rychlosti, granát, ohňostroj, hák // + přehrávač filmové hudby a 5 hudebních disků; + peklo: portál, ohnivý drahokam, kbelík lávy, ohnivá koule, ohnivý meč, hororový disk, 4 kusy ohnivého brnění
   assert.equal(RECIPES.length, 262 + 5 + 2 + 13 + 1 + 6 + 1 + 1 + 7); // + štít + trezor // + peklo: portál, ohnivá sada (4), ohnivý meč // + raketový systém (7)
   assert.equal(Object.keys(BLOCKS).length, 112 + 5 + 1 + 3 + 1 + 1 + 6 + 2 + 1 + 6); // + trezor // + peklo: skála, láva, socha, oltář, ohnivá ruda, portál; // + přehrávač filmové hudby; + socha darů: podstavec, zlato, pokladnička; + vězeňský blok; + bludiště vězení: brána, runa // + raketový systém (6)
   // Raketový systém: sedm předmětů/receptů a šest bloků.
@@ -191,4 +191,29 @@ test('archdevil boss: appears where a player died (one at a time, cooldown, not 
   assert.equal(petPlan(ogre, [TG[1]]), null, 'gone when its owner leaves');
   assert.ok(ogre.dead);
   mobs.length = 0;
+});
+
+test('christmas event: gifts fall from the sky around players from 1 to 24 December, not after, not in a pvp world', async () => {
+  const { updateXmas, xmasActive, pickGift } = await import('../../shared/sim/xmas.js');
+  const { groundItems } = await import('../../shared/sim/ground-items.js');
+  const { ITEMS, XMAS_GIFTS } = await import('../../shared/data/index.js');
+  const { NET } = await import('../../shared/net/net.js');
+  assert.ok(xmasActive(new Date(2026, 11, 15)) && xmasActive(new Date(2026, 11, 24, 23)));
+  assert.ok(!xmasActive(new Date(2026, 11, 25)) && !xmasActive(new Date(2027, 0, 5)) && !xmasActive(new Date(2026, 10, 30)));
+  for (const [id] of XMAS_GIFTS) assert.ok(ITEMS[id], id);
+  for (let i = 0; i < 200; i++) { const [id, n] = pickGift(); assert.ok(ITEMS[id] && n >= 1); }
+  const TG = [{ pos: { x: 100, y: 10, z: 100 }, alive: true, pid: 'p1' }];
+  groundItems.length = 0;
+  let n = 0;
+  for (let t = 0; t < 120; t++) n += updateXmas(1, TG, new Date(2027, 0, 3));
+  assert.equal(n, 0, 'nothing after Christmas Eve');
+  NET.pvp = true;
+  for (let t = 0; t < 120; t++) n += updateXmas(1, TG, new Date(2026, 11, 20));
+  NET.pvp = false;
+  assert.equal(n, 0, 'nothing in the arena');
+  for (let t = 0; t < 120; t++) n += updateXmas(1, TG, new Date(2026, 11, 20));
+  assert.ok(n >= 4 && n <= 9, `about one gift every 20 s (${n} in 2 min)`);
+  const g = groundItems.at(-1);
+  assert.ok(g.pos.y > 20 && Math.hypot(g.pos.x - 100, g.pos.z - 100) <= 12, 'falling from high up near the player');
+  groundItems.length = 0;
 });
