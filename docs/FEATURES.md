@@ -376,6 +376,15 @@ mining and placing `client/src/player/interaction.js` + `targeting.js`, backpack
   is **not** built (rule 11: Richard's decision); `sendToHell()` in `client/src/world/hell.js` is ready for him.
   Code: data `shared/data/hell.js`, place `shared/world/hell.js`, browser `client/src/world/hell.js`, devil model `client/src/mobs/mob-models.js`.
 
+- **Islands** (*Ostrov*): every player has a floating island with a **golden palace**, far north high in the sky
+  (`islandOf(name)` in `shared/world/islands.js`, built the first time someone goes there). Chat (T): `/ostrov` = to your own
+  island, `/ostrov <name>` = asks that player (online) for permission, the owner answers `/povolit <name>` (valid until the
+  restart), `/doma` = back to where you came from. On an island you are in **creative mode**; the backpack, armor and second
+  hand are put away when you arrive and come back at `/doma` (or when you fly away or die), so nothing gets out of an island;
+  saving while there saves the put-away backpack and the place you came from. The host lets creative edits from a player
+  without creative permission through only on islands they may use (`islandOpsOk`), refuses the rest. No mobs on islands.
+  Single player: only your own island. Code `shared/net/islands-room.js`, `client/src/world/island.js`.
+
 ## 5. Food and cooking
 - **Campfire** (*Táborák*): roast meat and fish, smelt iron, bake sand into glass, clay into tiles.
 - **Stove kitchen** (*Sporák*, cookbook *Kuchařka*): 36 dishes (goulash, schnitzel, dumplings, pizza, pancakes,

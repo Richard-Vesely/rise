@@ -56,6 +56,7 @@ import { updateGadgets } from './gadgets.js';
 import { updateJukeboxes, useJukebox } from '../audio/film-music.js';
 import { updateHell, useAltar, usePortal as useHellPortal } from '../world/hell.js';
 import { updateBossFx } from '../mobs/boss-fx.js';
+import { updateIsland } from '../world/island.js';
 import { addXp, updateXp } from './xp.js';
 import { XP_ORE } from '../../../shared/data/magic.js';
 import { updateFillHole } from '../world/fill-hole.js';
@@ -246,7 +247,7 @@ export function updateInteraction(dt) {
     mining.p = 0;
   }
   updateArrows(dt);
-  updateMagic(dt); updateXp(dt, player); updateJukeboxes(dt); updateHell(dt); updateBossFx(dt); // přehrávače hudby hrají (audio/film-music.js), láva v pekle pálí (world/hell.js)
+  updateMagic(dt); updateXp(dt, player); updateJukeboxes(dt); updateHell(dt); updateBossFx(dt); updateIsland(); // přehrávače hudby hrají (audio/film-music.js), láva v pekle pálí (world/hell.js)
   // kouzla a XP (magic.js, xp.js)
   const special = (target?.kind === 'block' && BLOCKS[target.type]?.special) || target?.kind === 'vehicle';
   const busy = special || target?.kind === 'mob'; // pravé tlačítko tu něco otevře nebo použije (štít ani blok z druhé ruky ne)

@@ -429,6 +429,20 @@ try {
   check('shop: /sell turns gold into coins (20 ingots × 10 + 2 blocks × 90 = 380)', r.coins === 380 && r.gold === 0, JSON.stringify(r));
   check('shop: /shop lists sabers, trident, wings, flamethrower, medkit, the jet and 123 more game items; buying takes coins', ['saber_red', 'trident', 'wings', 'flamethrower', 'medkit', 'jet'].every((id) => r.items.includes(id)) && r.items.length >= 138 && ['iron_pick', 'pizza', 'car'].every((id) => r.items.includes(id)) && r.after.saber === 1 && r.after.wings === 1 && r.after.coins === 380 - 150 - 60 && r.jet === 0 && r.closed, JSON.stringify(r));
   check('shop: wings give 30 s of flying on right click', r.fly > 29, JSON.stringify(r));
+  r = await ev(() => { // ostrov: /ostrov = svůj ostrov se zlatým palácem a kreativem, batoh se schová; /doma = zpátky i s batohem
+    const g = window.game, chat = (t) => { const c = document.getElementById('chatInput'); c.value = t; c.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true })); };
+    T.clearInv(); T.give('apple', 5); T.tpg(-20, 40); T.step(5);
+    const home = g.player.pos.clone();
+    chat('/ostrov');
+    T.step(3);
+    const P = g.player.pos, there = P.z > 59000 && P.y > 150, apples = T.count('apple'), gold = [...g.blocks.values()].filter((t) => t === 'gold_block').length;
+    const creativeOn = /Kreativní/.test(document.getElementById('modeBtn')?.textContent || '');
+    T.give('markorite', 64); // věc z ostrova
+    chat('/doma');
+    T.step(3);
+    return { there, apples, gold, creativeOn, back: g.player.pos.distanceTo(home) < 2, applesBack: T.count('apple'), markorite: T.count('markorite'), creativeOff: /Přežití/.test(document.getElementById('modeBtn')?.textContent || '') };
+  });
+  check('island: /ostrov takes you to your island with a golden palace, creative on and the backpack put away; /doma brings you back with your backpack, island items stay there', r.there && r.apples === 0 && r.gold > 100 && r.creativeOn && r.back && r.applesBack === 5 && r.markorite === 0 && r.creativeOff, JSON.stringify(r));
   r = await ev(() => { // speciální vychytávky: lektvar rychlosti, teleportační koule, raketový batoh, granát, hák
     const g = window.game, use = (id) => { T.clearInv(); T.give(id, 1); T.hold(id); g.input.rmb = true; T.step(1, 0.016); g.input.rmb = false; T.step(1, 0.016); };
     g.mobs.length = 0; T.tpg(-40, 60); T.step(5);
